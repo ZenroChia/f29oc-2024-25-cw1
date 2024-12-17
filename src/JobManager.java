@@ -12,6 +12,8 @@
 	//	Other non-thread-safe classes from SE17 may be used, e.g. LinkedLists, HashMaps and ArrayLists 
  	//	(these are unsynchronised and therefore not thread-safe).
 
+    //See the Coursework spec for full list of constraints marking penalties
+
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
