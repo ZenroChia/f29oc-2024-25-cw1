@@ -82,10 +82,10 @@ public class Tests {
 		//   1. starts five ServerThreads of type = "ComputeServer" and ID = 0 to 4
 		//           Each of these threads calls: manager.serverLogin(type, ID);
 		//   2. main thread sleeps to allow ComputeServers to start and run
-		//   3. job01 is specified that each require two ComputeServers
+		//   3. job01 is specified to require two ComputeServers
 		//   4. main sleeps to allow job01 to release the two ComputeServers with the highest IDs (4 & 3)
-		//   4. job02 is specified that each require two ComputeServers
-		//   5. main sleeps to allow job01 to release the two ComputeServers with the next highest IDs (2 & 1)
+		//   4. job02 is specified again to require two ComputeServers
+		//   5. main sleeps to allow job02 to release the two ComputeServers with the next highest IDs (2 & 1)
 		//   6. The printout should be of the following form:
 		//			...
 		//			Thread-4: server_type=ComputeServer, job=job01, ID=4 -- released by jobManager.
