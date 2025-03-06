@@ -14,10 +14,19 @@
 
     //See the Coursework spec for full list of constraints marking penalties
 
+import java.util.LinkedList;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class JobManager implements Manager {
+	
+	//Private fields:
+	//Condition variable for server threads waiting to be assigned: 
+	private final ReentrantLock lock = new ReentrantLock();
+	private final Condition serverCond = lock.newCondition();
+
+	//FIFO queue of upcoming job requests:
+	private final LinkedList<JobRequest> jobQueue = new LinkedList<JobRequest>();
 
 	@Override
 	public void specifyJob(JobRequest job) {
@@ -26,6 +35,13 @@ public class JobManager implements Manager {
 
 	@Override
 	public String serverLogin(String type, int ID) {
+		lock.lock();
+		try{
+			
+		}
+		finally{
+			lock.unlock();
+		}
 		//Returns name of job that this server thread is allocated to
 		String jobName = "";
 		return jobName;
