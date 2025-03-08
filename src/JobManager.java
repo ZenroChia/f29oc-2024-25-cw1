@@ -31,10 +31,39 @@ public class JobManager implements Manager {
 	//FIFO queue of upcoming job requests:
 	private final LinkedList<JobRequest> jobQueue = new LinkedList<JobRequest>();
 	private final HashMap<String, ArrayList<Integer>> serverAvailability = new HashMap<String, ArrayList<Integer>>();
+	private final ArrayList<Tuple<String, Integer>> remainingRequiredServers = new ArrayList<>(); //Stores remaining servers required for a job
 
 	@Override
 	public void specifyJob(JobRequest job) {
-		
+		lock.lock();
+		try{
+			jobQueue.add(job);
+			remainingRequiredServers.clear();
+			boolean sufficientServers = false; //Flag to check if there are enough servers for the job
+			for (Map.Entry<String, Integer> entry : job.entrySet()){
+				String serverType = entry.getKey();
+				int serverCount = entry.getValue();
+				if (serverAvailability.containsKey(serverType)){
+					if (serverAvailability.get(serverType).size() >= serverCount){
+						remainingRequiredServers.add(new Tuple<String, Integer>(serverType, serverCount));
+						sufficientServers = true;
+					}
+					else{
+						sufficientServers = false;
+						break;
+					}
+				}
+				else{
+					sufficientServers = false;
+					break;
+				}
+			}
+
+			serverCond.signal();
+		}
+		finally{
+			lock.unlock();
+		}
 	}
 
 	@Override
@@ -49,11 +78,10 @@ public class JobManager implements Manager {
 			else{
 				serverAvailability.get(type).add(ID);
 			}
-
+			
 			try{
-				serverCond.await(); //Server thread waits to be assigned to a job
-			}
-			catch (InterruptedException e){
+				serverCond.await();
+			} catch (InterruptedException e){
 				e.printStackTrace();
 			}
 		}
@@ -70,4 +98,29 @@ public class JobManager implements Manager {
 	//==================================== PRIVATE METHODS & CLASSES  ===============================================
 	
 	// Your inner classes and private methods here
+	private class Tuple <T, U> {
+		private T t;
+		private U u;
+
+		public Tuple(T t, U u){
+			this.t = t;
+			this.u = u;
+		}
+
+		public T getFirst(){
+			return t;
+		}
+
+		public U getSecond(){
+			return u;
+		}
+
+		public void setFirst(T t){
+			this.t = t;
+		}
+
+		public void setSecond(U u){
+			this.u = u;
+		}
+	}
 }
