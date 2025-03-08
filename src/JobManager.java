@@ -14,7 +14,10 @@
 
     //See the Coursework spec for full list of constraints marking penalties
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.Map;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -27,17 +30,32 @@ public class JobManager implements Manager {
 
 	//FIFO queue of upcoming job requests:
 	private final LinkedList<JobRequest> jobQueue = new LinkedList<JobRequest>();
+	private final HashMap<String, ArrayList<Integer>> serverAvailability = new HashMap<String, ArrayList<Integer>>();
 
 	@Override
 	public void specifyJob(JobRequest job) {
-	
+		
 	}
 
 	@Override
 	public String serverLogin(String type, int ID) {
 		lock.lock();
 		try{
-			
+			if (!serverAvailability.containsKey(type)){
+				ArrayList<Integer> serverIDList = new ArrayList<Integer>();
+                serverIDList.add(ID);
+				serverAvailability.put(type, serverIDList);
+			}
+			else{
+				serverAvailability.get(type).add(ID);
+			}
+
+			try{
+				serverCond.await(); //Server thread waits to be assigned to a job
+			}
+			catch (InterruptedException e){
+				e.printStackTrace();
+			}
 		}
 		finally{
 			lock.unlock();
@@ -52,5 +70,4 @@ public class JobManager implements Manager {
 	//==================================== PRIVATE METHODS & CLASSES  ===============================================
 	
 	// Your inner classes and private methods here
-
 }
