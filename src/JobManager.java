@@ -61,9 +61,14 @@ public class JobManager implements Manager {
 			}
 
 			if (sufficientServers){
-				do{
-					serverCond.signal(); 
-				} while (!remainingRequiredServers.isEmpty());
+				int totalServersWaiting =0;
+				for (Map.Entry<String, ArrayList<Integer>> entry : serverAvailability.entrySet()){
+					totalServersWaiting += entry.getValue().size();
+				}
+
+				for (int i = 0; i < totalServersWaiting; i++){
+					serverCond.signal();
+				}
 			}
 
 			jobQueue.poll();
