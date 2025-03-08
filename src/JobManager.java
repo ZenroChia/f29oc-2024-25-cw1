@@ -38,9 +38,10 @@ public class JobManager implements Manager {
 		lock.lock();
 		try{
 			jobQueue.add(job);
+			JobRequest frontJob = jobQueue.peek();
 			remainingRequiredServers.clear();
 			boolean sufficientServers = false; //Flag to check if there are enough servers for the job
-			for (Map.Entry<String, Integer> entry : job.entrySet()){
+			for (Map.Entry<String, Integer> entry : frontJob.entrySet()){
 				String serverType = entry.getKey();
 				int serverCount = entry.getValue();
 				if (serverAvailability.containsKey(serverType)){
@@ -59,7 +60,13 @@ public class JobManager implements Manager {
 				}
 			}
 
-			serverCond.signal();
+			if (sufficientServers){
+				do{
+					serverCond.signal(); 
+				} while (!remainingRequiredServers.isEmpty());
+			}
+
+			jobQueue.poll();
 		}
 		finally{
 			lock.unlock();
@@ -79,10 +86,19 @@ public class JobManager implements Manager {
 				serverAvailability.get(type).add(ID);
 			}
 			
-			try{
-				serverCond.await();
-			} catch (InterruptedException e){
-				e.printStackTrace();
+			
+			while (!isEligibleForJob(remainingRequiredServers, type)){
+				try{
+					serverCond.await(); //Server thread waits to be assigned to a job
+				}
+				catch (InterruptedException e){
+					e.printStackTrace();
+				}
+			}
+
+			serverAvailability.get(type).remove(serverAvailability.get(type).indexOf(ID));
+			if (serverAvailability.get(type).isEmpty()){
+				serverAvailability.remove(type);
 			}
 		}
 		finally{
@@ -122,5 +138,22 @@ public class JobManager implements Manager {
 		public void setSecond(U u){
 			this.u = u;
 		}
+	}
+
+	private boolean isEligibleForJob(ArrayList<Tuple<String, Integer>> remainingRequiredServers, String serverType){
+		if (remainingRequiredServers.isEmpty()){
+			return false;
+		}
+
+		for (Tuple<String, Integer> tuple : remainingRequiredServers){
+			if (tuple.getFirst().equals(serverType)){
+				tuple.setSecond(tuple.getSecond() - 1);
+				if (tuple.getSecond() == 0){
+					remainingRequiredServers.remove(tuple);
+				}
+				return true;
+			}
+		}
+		return false;
 	}
 }
