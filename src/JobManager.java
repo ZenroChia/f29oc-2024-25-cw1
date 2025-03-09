@@ -16,6 +16,7 @@
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.concurrent.locks.Condition;
@@ -69,9 +70,9 @@ public class JobManager implements Manager {
 				for (int i = 0; i < totalServersWaiting; i++){
 					serverCond.signal();
 				}
-			}
 
-			jobQueue.poll();
+				jobQueue.poll();
+			}
 		}
 		finally{
 			lock.unlock();
@@ -98,6 +99,7 @@ public class JobManager implements Manager {
 				}
 				catch (InterruptedException e){
 					e.printStackTrace();
+					Thread.currentThread().interrupt();
 				}
 			}
 
@@ -150,11 +152,13 @@ public class JobManager implements Manager {
 			return false;
 		}
 
-		for (Tuple<String, Integer> tuple : remainingRequiredServers){
+		Iterator<Tuple<String, Integer>> iterator = remainingRequiredServers.iterator();  //Iterate through the list of remaining servers required
+		while (iterator.hasNext()){
+			Tuple<String, Integer> tuple = iterator.next();
 			if (tuple.getFirst().equals(serverType)){
-				tuple.setSecond(tuple.getSecond() - 1);
-				if (tuple.getSecond() == 0){
-					remainingRequiredServers.remove(tuple);
+				tuple.setSecond(tuple.getSecond() - 1);  //Decrement the number of servers of this type required
+				if (tuple.getSecond() == 0){  //If all servers of this type have been assigned
+					iterator.remove();  //Remove the tuple from the list
 				}
 				return true;
 			}
