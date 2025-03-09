@@ -50,15 +50,7 @@ public class JobManager implements Manager {
 			}
 			
 			if (sufficientServers){
-				int totalServersWaiting =0;
-				for (Map.Entry<String, ArrayList<Integer>> entry : serverAvailability.entrySet()){
-					totalServersWaiting += entry.getValue().size();
-				}
-
-				for (int i = 0; i < totalServersWaiting; i++){
-					serverCond.signal();
-				}
-				jobQueue.poll();
+				processJob();
 			}
 		}
 		finally{
@@ -175,5 +167,18 @@ public class JobManager implements Manager {
 		}
 
 		return sufficient;
+	}
+
+	private void processJob(){
+		int totalServersWaiting =0;   //Total number of servers waiting to be signalled
+		for (Map.Entry<String, ArrayList<Integer>> entry : serverAvailability.entrySet()){
+			totalServersWaiting += entry.getValue().size();    
+		}
+
+		for (int i = 0; i < totalServersWaiting; i++){  //Signal each and every server thread waiting to be signalled so that all of them (or some of them) can be can be assigned to the job and be relased
+			serverCond.signal();
+		}
+
+		jobQueue.poll();   //Remove the first job from the queue since it will eventually be processed
 	}
 }
