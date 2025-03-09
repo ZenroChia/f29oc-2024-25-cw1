@@ -41,13 +41,7 @@ public class JobManager implements Manager {
 			jobQueue.add(job);
 			JobRequest frontJob = jobQueue.peek();
 			remainingRequiredServers.clear();
-			boolean sufficientServers = false; //Flag to check if there are enough servers for the job
-			if (serverAvailability.isEmpty()){
-				sufficientServers = false;
-			}
-			else{
-				sufficientServers = checkSufficientServers(frontJob);
-			}
+			boolean sufficientServers = checkSufficientServers(frontJob);
 			
 			if (sufficientServers){
 				processJob();
@@ -71,7 +65,19 @@ public class JobManager implements Manager {
 				serverAvailability.get(type).add(ID);
 			}
 			
-			JobRequest fronttJob = jobQueue.peek();
+			if (!jobQueue.isEmpty()){
+				JobRequest frontJob = jobQueue.peek();
+				remainingRequiredServers.clear();
+				boolean sufficientServers = checkSufficientServers(frontJob);
+
+				if (sufficientServers){
+					processJob(); //One signal will be lost in this processsJob call, but it will not affect the functionality
+				}
+				else{
+					remainingRequiredServers.clear();
+				}
+			}
+
 			while (!isEligibleForJob(remainingRequiredServers, type)){
 				try{
 					serverCond.await(); //Server thread waits to be assigned to a job
@@ -146,6 +152,10 @@ public class JobManager implements Manager {
 	}
 
 	private boolean checkSufficientServers(JobRequest job){
+		if (serverAvailability.isEmpty()){
+			return false;
+		}
+
 		boolean sufficient = false;
 		for (Map.Entry<String, Integer> entry : job.entrySet()){
 			String serverType = entry.getKey();
