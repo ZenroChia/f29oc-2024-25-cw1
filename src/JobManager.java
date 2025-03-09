@@ -46,24 +46,7 @@ public class JobManager implements Manager {
 				sufficientServers = false;
 			}
 			else{
-				for (Map.Entry<String, Integer> entry : frontJob.entrySet()){
-					String serverType = entry.getKey();
-					int serverCount = entry.getValue();
-					if (serverAvailability.containsKey(serverType)){
-						if (serverAvailability.get(serverType).size() >= serverCount){
-							remainingRequiredServers.add(new Tuple<String, Integer>(serverType, serverCount));
-							sufficientServers = true;
-						}
-						else{
-							sufficientServers = false;
-							break;
-						}
-					}
-					else{
-						sufficientServers = false;
-						break;
-					}
-				}	
+				sufficientServers = checkSufficientServers(frontJob);
 			}
 			
 			if (sufficientServers){
@@ -96,7 +79,7 @@ public class JobManager implements Manager {
 				serverAvailability.get(type).add(ID);
 			}
 			
-			
+			JobRequest fronttJob = jobQueue.peek();
 			while (!isEligibleForJob(remainingRequiredServers, type)){
 				try{
 					serverCond.await(); //Server thread waits to be assigned to a job
@@ -168,5 +151,29 @@ public class JobManager implements Manager {
 			}
 		}
 		return false;
+	}
+
+	private boolean checkSufficientServers(JobRequest job){
+		boolean sufficient = false;
+		for (Map.Entry<String, Integer> entry : job.entrySet()){
+			String serverType = entry.getKey();
+			int serverCount = entry.getValue();
+			if (serverAvailability.containsKey(serverType)){
+				if (serverAvailability.get(serverType).size() >= serverCount){
+					remainingRequiredServers.add(new Tuple<String, Integer>(serverType, serverCount));
+					sufficient = true;
+				}
+				else{
+					sufficient = false;
+					break;
+				}
+			}
+			else{
+				sufficient = false;
+				break;
+			}
+		}
+
+		return sufficient;
 	}
 }
