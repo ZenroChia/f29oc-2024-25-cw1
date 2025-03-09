@@ -30,9 +30,9 @@ public class JobManager implements Manager {
 	private final Condition serverCond = lock.newCondition();
 
 	//FIFO queue of upcoming job requests:
-	private final LinkedList<JobRequest> jobQueue = new LinkedList<JobRequest>();
-	private final HashMap<String, ArrayList<Integer>> serverAvailability = new HashMap<String, ArrayList<Integer>>();
-	private final ArrayList<Tuple<String, Integer>> remainingRequiredServers = new ArrayList<>(); //Stores remaining servers required for a job
+	public final LinkedList<JobRequest> jobQueue = new LinkedList<JobRequest>();
+	public final HashMap<String, ArrayList<Integer>> serverAvailability = new HashMap<String, ArrayList<Integer>>();
+	public final ArrayList<Tuple<String, Integer>> remainingRequiredServers = new ArrayList<>(); //Stores remaining servers required for a job
 
 	@Override
 	public void specifyJob(JobRequest job) {
@@ -42,25 +42,30 @@ public class JobManager implements Manager {
 			JobRequest frontJob = jobQueue.peek();
 			remainingRequiredServers.clear();
 			boolean sufficientServers = false; //Flag to check if there are enough servers for the job
-			for (Map.Entry<String, Integer> entry : frontJob.entrySet()){
-				String serverType = entry.getKey();
-				int serverCount = entry.getValue();
-				if (serverAvailability.containsKey(serverType)){
-					if (serverAvailability.get(serverType).size() >= serverCount){
-						remainingRequiredServers.add(new Tuple<String, Integer>(serverType, serverCount));
-						sufficientServers = true;
+			if (serverAvailability.isEmpty()){
+				sufficientServers = false;
+			}
+			else{
+				for (Map.Entry<String, Integer> entry : frontJob.entrySet()){
+					String serverType = entry.getKey();
+					int serverCount = entry.getValue();
+					if (serverAvailability.containsKey(serverType)){
+						if (serverAvailability.get(serverType).size() >= serverCount){
+							remainingRequiredServers.add(new Tuple<String, Integer>(serverType, serverCount));
+							sufficientServers = true;
+						}
+						else{
+							sufficientServers = false;
+							break;
+						}
 					}
 					else{
 						sufficientServers = false;
 						break;
 					}
-				}
-				else{
-					sufficientServers = false;
-					break;
-				}
+				}	
 			}
-
+			
 			if (sufficientServers){
 				int totalServersWaiting =0;
 				for (Map.Entry<String, ArrayList<Integer>> entry : serverAvailability.entrySet()){
@@ -70,7 +75,6 @@ public class JobManager implements Manager {
 				for (int i = 0; i < totalServersWaiting; i++){
 					serverCond.signal();
 				}
-
 				jobQueue.poll();
 			}
 		}
