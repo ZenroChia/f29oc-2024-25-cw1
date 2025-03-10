@@ -15,6 +15,7 @@
     //See the Coursework spec for full list of constraints marking penalties
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -66,6 +67,7 @@ public class JobManager implements Manager {
 			}
 			else{
 				serverAvailability.get(type).add(ID);
+				Collections.sort(serverAvailability.get(type), Collections.reverseOrder());
 			}
 			
 			if (!jobQueue.isEmpty()){
