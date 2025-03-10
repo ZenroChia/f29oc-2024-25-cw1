@@ -33,7 +33,7 @@ public class JobManager implements Manager {
 	//FIFO queue of upcoming job requests:
 	public final LinkedList<JobRequest> jobQueue = new LinkedList<JobRequest>();
 	public final HashMap<String, ArrayList<Integer>> serverAvailability = new HashMap<String, ArrayList<Integer>>();
-	public final ArrayList<Tuple<String, Integer>> remainingRequiredServers = new ArrayList<>(); //Stores remaining servers required for a job
+	public final ArrayList<Tuple<String, ArrayList <Integer>>> remainingRequiredServers = new ArrayList<>(); //Stores remaining servers required for a job
 
 	@Override
 	public void specifyJob(JobRequest job) {
@@ -83,7 +83,7 @@ public class JobManager implements Manager {
 				}
 			}
 
-			while (!isEligibleForJob(remainingRequiredServers, type)){
+			while (!isEligibleForJob(remainingRequiredServers, type, ID)){  //If the server thread is not eligible to be assigned to a job, it will wait
 				try{
 					serverCond.await(); //Server thread waits to be assigned to a job
 				}
@@ -145,26 +145,24 @@ public class JobManager implements Manager {
 		public U getSecond(){
 			return u;
 		}
-
-		public void setSecond(U u){
-			this.u = u;
-		}
 	}
 
-	private boolean isEligibleForJob(ArrayList<Tuple<String, Integer>> remainingRequiredServers, String serverType){  //Check if the server thread is eligible to be assigned to a job and if it is, decrement the number of servers of this type required. If all servers of this type have been assigned, remove the tuple from the list
+	private boolean isEligibleForJob(ArrayList<Tuple<String, ArrayList <Integer>>> remainingRequiredServers, String serverType, int serverID){  //Check if the server thread is eligible to be assigned to a job and if it is, decrement the number of servers of this type required. If all servers of this type have been assigned, remove the tuple from the list
 		if (remainingRequiredServers.isEmpty()){
 			return false;
 		}
 
-		Iterator<Tuple<String, Integer>> iterator = remainingRequiredServers.iterator();  //Iterate through the list of remaining servers required
+		Iterator<Tuple<String, ArrayList <Integer>>> iterator = remainingRequiredServers.iterator();  //Iterate through the list of remaining servers required
 		while (iterator.hasNext()){
-			Tuple<String, Integer> tuple = iterator.next();
+			Tuple<String, ArrayList <Integer>> tuple = iterator.next();
 			if (tuple.getFirst().equals(serverType)){
-				tuple.setSecond(tuple.getSecond() - 1);  //Decrement the number of servers of this type required
-				if (tuple.getSecond() == 0){  //If all servers of this type have been assigned
-					iterator.remove();  //Remove the tuple from the list
+				if (tuple.getSecond().contains(serverID)){
+					tuple.getSecond().remove(Integer.valueOf(serverID));
+					if (tuple.getSecond().isEmpty()){
+						iterator.remove();
+					}
+					return true;
 				}
-				return true;
 			}
 		}
 		return false;
@@ -181,7 +179,8 @@ public class JobManager implements Manager {
 			int serverCount = entry.getValue();
 			if (serverAvailability.containsKey(serverType)){
 				if (serverAvailability.get(serverType).size() >= serverCount){
-					remainingRequiredServers.add(new Tuple<String, Integer>(serverType, serverCount));
+					ArrayList<Integer> requiredServerIDList = new ArrayList<Integer>(serverAvailability.get(serverType).subList(0, serverCount));
+					remainingRequiredServers.add(new Tuple<String, ArrayList <Integer>>(serverType, requiredServerIDList));
 					sufficient = true;
 				}
 				else{
