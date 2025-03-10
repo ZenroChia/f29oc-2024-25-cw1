@@ -40,7 +40,7 @@ public class JobManager implements Manager {
 		try{
 			jobQueue.add(job);
 			JobRequest frontJob = jobQueue.peek();
-			remainingRequiredServers.clear();
+			remainingRequiredServers.clear();   //Making sure the remainingRequiredServers list is empty before adding in required servers for a new job while checking for sufficient servers
 			boolean sufficientServers = checkSufficientServers(frontJob);
 			
 			if (sufficientServers){
@@ -67,14 +67,14 @@ public class JobManager implements Manager {
 			
 			if (!jobQueue.isEmpty()){
 				JobRequest frontJob = jobQueue.peek();
-				remainingRequiredServers.clear();
+				remainingRequiredServers.clear();  //Making sure the remainingRequiredServers list is empty before adding in required servers for a new job while checking for sufficient servers
 				boolean sufficientServers = checkSufficientServers(frontJob);
 
 				if (sufficientServers){
 					processJob(); //One signal will be lost in this processsJob call, but it will not affect the functionality
 				}
 				else{
-					remainingRequiredServers.clear();
+					remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
 				}
 			}
 
@@ -102,7 +102,7 @@ public class JobManager implements Manager {
 						processJob();  //If there exist next n number of server threads that have already been signaled previously but the previous job has already been completed by the current thread, then by calling processJob, n number of signals will be lost (since we are calling signal() based on the number of available servers (regardless if all of them are waiting or not, which some might have been signaled) we currently have) but this will not affect the functionality
 					}
 					else{
-						remainingRequiredServers.clear();  
+						remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
 					}
 				}
 			}
@@ -135,10 +135,6 @@ public class JobManager implements Manager {
 
 		public U getSecond(){
 			return u;
-		}
-
-		public void setFirst(T t){
-			this.t = t;
 		}
 
 		public void setSecond(U u){
