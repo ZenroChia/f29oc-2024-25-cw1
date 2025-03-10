@@ -92,6 +92,20 @@ public class JobManager implements Manager {
 			if (serverAvailability.get(type).isEmpty()){
 				serverAvailability.remove(type);
 			}
+
+			//When a server thread reaches this stage of the code, it could only mean that it has been "assigned" to a job and that the job has enough servers to be processed. This job will be gradually "processed" by all the awakened server threads that follow this one (If the current thread is not the last thread required to complete "procesing" this job). 
+			if (remainingRequiredServers.isEmpty()){      //If the current server thread is the last thread required to complete the job and that it has finally completely "processed" the job, the remainingRequiredServers list will be empty
+				if (!jobQueue.isEmpty()){
+					JobRequest nextJob = jobQueue.peek();
+					boolean sufficientServers = checkSufficientServers(nextJob);
+					if (sufficientServers){
+						processJob();  //If there exist next n number of server threads that have already been signaled previously but the previous job has already been completed by the current thread, then by calling processJob, n number of signals will be lost (since we are calling signal() based on the number of available servers (regardless if all of them are waiting or not, which some might have been signaled) we currently have) but this will not affect the functionality
+					}
+					else{
+						remainingRequiredServers.clear();  
+					}
+				}
+			}
 		}
 		finally{
 			lock.unlock();
