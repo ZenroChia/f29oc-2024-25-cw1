@@ -44,7 +44,10 @@ public class JobManager implements Manager {
 			boolean sufficientServers = checkSufficientServers(frontJob);
 			
 			if (sufficientServers){
-				processJob();
+				signalAllServers();
+			}
+			else{
+				remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
 			}
 		}
 		finally{
@@ -71,7 +74,7 @@ public class JobManager implements Manager {
 				boolean sufficientServers = checkSufficientServers(frontJob);
 
 				if (sufficientServers){
-					processJob(); //One signal will be lost in this processsJob call, but it will not affect the functionality
+					signalAllServers(); //One signal will be lost in this signalAllServers call, but it will not affect the functionality
 				}
 				else{
 					remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
@@ -93,26 +96,30 @@ public class JobManager implements Manager {
 				serverAvailability.remove(type);
 			}
 
+			//Get the name of the job that the server thread is assigned to
+			String jobName = jobQueue.peek().jobName;
+
 			//When a server thread reaches this stage of the code, it could only mean that it has been "assigned" to a job and that the job has enough servers to be processed. This job will be gradually "processed" by all the awakened server threads that follow this one (If the current thread is not the last thread required to complete "procesing" this job). 
 			if (remainingRequiredServers.isEmpty()){      //If the current server thread is the last thread required to complete the job and that it has finally completely "processed" the job, the remainingRequiredServers list will be empty
+				jobQueue.poll();  //Remove the completed job (first job) from the jobQueue only when the last required server thread has completed the current job
 				if (!jobQueue.isEmpty()){
 					JobRequest nextJob = jobQueue.peek();
 					boolean sufficientServers = checkSufficientServers(nextJob);
 					if (sufficientServers){
-						processJob();  //If there exist next n number of server threads that have already been signaled previously but the previous job has already been completed by the current thread, then by calling processJob, n number of signals will be lost (since we are calling signal() based on the number of available servers (regardless if all of them are waiting or not, which some might have been signaled) we currently have) but this will not affect the functionality
+						signalAllServers();  //If there exist next n number of server threads that have already been signaled previously but the previous job has already been completed by the current thread, then by calling signalAllServers, n number of signals will be lost (since we are calling signal() based on the number of available servers (regardless if all of them are waiting or not, which some might have been signaled) we currently have) but this will not affect the functionality
 					}
 					else{
 						remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
 					}
 				}
 			}
+
+			//Returns name of job that this server thread is allocated to
+			return jobName;
 		}
 		finally{
 			lock.unlock();
 		}
-		//Returns name of job that this server thread is allocated to
-		String jobName = "";
-		return jobName;
 	}
 
 	
@@ -142,7 +149,7 @@ public class JobManager implements Manager {
 		}
 	}
 
-	private boolean isEligibleForJob(ArrayList<Tuple<String, Integer>> remainingRequiredServers, String serverType){
+	private boolean isEligibleForJob(ArrayList<Tuple<String, Integer>> remainingRequiredServers, String serverType){  //Check if the server thread is eligible to be assigned to a job and if it is, decrement the number of servers of this type required. If all servers of this type have been assigned, remove the tuple from the list
 		if (remainingRequiredServers.isEmpty()){
 			return false;
 		}
@@ -189,7 +196,7 @@ public class JobManager implements Manager {
 		return sufficient;
 	}
 
-	private void processJob(){
+	private void signalAllServers(){
 		int totalServersWaiting =0;   //Total number of servers waiting to be signalled
 		for (Map.Entry<String, ArrayList<Integer>> entry : serverAvailability.entrySet()){
 			totalServersWaiting += entry.getValue().size();    
@@ -198,7 +205,5 @@ public class JobManager implements Manager {
 		for (int i = 0; i < totalServersWaiting; i++){  //Signal each and every server thread waiting to be signalled so that all of them (or some of them) can be can be assigned to the job and be relased
 			serverCond.signal();
 		}
-
-		jobQueue.poll();   //Remove the first job from the queue since it will eventually be processed
 	}
 }
