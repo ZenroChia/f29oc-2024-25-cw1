@@ -15,6 +15,9 @@ public class Main {
 
 		System.out.println("\n\nUR4 TEST - Any order of Server Logins and Job Requests:");
 		tests.testUR4();
+
+		System.out.println("\n\nUR5 TEST - Returned JobNames must match Job Specifications (The servers also must be released in reverse ID order - bits of UR6):");
+		tests.testUR5();
 		
 		System.out.println("\n\nUR6 EXAMPLE TEST - Servers must be used in Reverse ID Order:");
 		tests.exampleUR6test();

@@ -125,6 +125,7 @@ public class Tests {
 		manager.specifyJob(job01);
 		//Sleep main to allow job1 server threads to complete:
 		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} //sleep 2
+
 		events.add(threadName +": job1 specified, now specifying job2." );
 		events.add(threadName +": calling specifyJob(" + job02.toString() + ")");
 		events.add(threadName +": expect two ComputeServers 'job02' [ID=1&2] to be released:");	
@@ -242,7 +243,8 @@ public class Tests {
 		events.add(threadName +": calling specifyJob(" + job02.toString() + ")");		
 		manager.specifyJob(job02);
 		
-		// Start more server threads (1 ComputeServer):
+		// Start more server threads (1 ComputeServer), no servers should be released yet as job01 needs 2 ComputeServers and 1 StorageServer (only 1 ComputeServer, 1 StorageServer and 1 NetworkServer are available after this): 
+		// Even if job02 has the required resources, it should wait for job01 to complete first (FIFO order): 
 		events.add(threadName + ": starting 1 ComputeServer:" );
 		(new ServerThread(manager, "ComputeServer", 0)).start();
 
@@ -302,33 +304,41 @@ public class Tests {
 		events = new ConcurrentLinkedQueue<String>();
 		JobManager manager = new JobManager();	
 		
-		// Start server threads:
-		events.add(threadName + ": starting 3 ComputeServers, 2 StorageServers, and 2 NetworkServers:" );
-		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", 0)).start();
-		for (int i=0; i < 2; i++) (new ServerThread(manager, "StorageServer", 0)).start();
-		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", 0)).start();
+		// Start all server threads:
+		events.add(threadName + ": starting 3 ComputeServers, 1 StorageServers, and 2 NetworkServers:" );
+		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", i)).start();
+		(new ServerThread(manager, "StorageServer", 0)).start();
+		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", i)).start();
 		
-		// Sleep to allow threads to start:
+		// Sleep to allow server threads to start:
 		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
 		
+		events.add(threadName + ": Expect servers to return in reverse ID order and with the correct job names (JobA and JobB):");
+
 		// Submit jobs:
-		JobRequest job01 = new JobRequest("JobAlpha");
+		// Submit job01 that requires 2 ComputeServers and 1 StorageServer:
+		JobRequest job01 = new JobRequest("JobA");
 		job01.put("ComputeServer", 2);
 		job01.put("StorageServer", 1);
 		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");		
+		events.add(threadName +": expect two ComputeServers 'jobA' [ID=1&2] and 1 StorageServer 'jobA' [ID=0] to be released:");	
 		manager.specifyJob(job01);
+
+		//Sleep main to allow job1 server threads to complete job01:
+		events.add(threadName + ": Sleeping main to allow Servers time to be released");
+		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
 		
-		JobRequest job02 = new JobRequest("JobBeta");
+		// Submit job02 that requires 1 ComputeServer and 2 NetworkServers:
+		JobRequest job02 = new JobRequest("JobB");
 		job02.put("ComputeServer", 1);
 		job02.put("NetworkServer", 2);
 		events.add(threadName +": calling specifyJob(" + job02.toString() + ")");		
+		events.add(threadName +": expect one ComputeServer 'jobB' [ID=0] and 2 NetworkServers 'jobB' [ID=0&1] to be released:");
 		manager.specifyJob(job02);
 		
-		// Sleep to allow jobs to be processed:
+		//Sleep main to allow job1 server threads to complete job01:
 		events.add(threadName + ": Sleeping main to allow Servers time to be released");
-		events.add(threadName + ": Expect servers to return the correct job names (JobAlpha and JobBeta)");
-		
-		try {Thread.sleep(200);} catch (InterruptedException e) {e.printStackTrace();} 
+		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
 		
 		// Print out the event log:
 		System.out.println("Event log:");
