@@ -12,6 +12,9 @@ public class Main {
 
 		System.out.println("\n\nUR3 TEST - Multiple Job Requests followed by Mixed Server Logins:");
 		tests.testUR3();
+
+		System.out.println("\n\nUR4 TEST - Any order of Server Logins and Job Requests:");
+		tests.testUR4();
 		
 		System.out.println("\n\nUR6 EXAMPLE TEST - Servers must be used in Reverse ID Order:");
 		tests.exampleUR6test();
