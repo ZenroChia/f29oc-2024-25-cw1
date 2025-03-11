@@ -200,9 +200,9 @@ public class Tests {
 		events.add(threadName + ": Sleeping main to allow Servers time to execute and to be released");
 		events.add(threadName + ": Expect job01 to be processed first (2 ComputeServer + 1 StorageServer)");
 		events.add(threadName + ": Then expect job02 to be processed (1 ComputeServer + 2 NetworkServer)");
-		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", 0)).start();
+		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", i)).start();
 		(new ServerThread(manager, "StorageServer", 0)).start();
-		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", 0)).start();
+		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", i)).start();
 		
 		// Sleep main to allow ServerThreads to execute and complete jobs:
 		try {Thread.sleep(200);} catch (InterruptedException e) {e.printStackTrace();} 

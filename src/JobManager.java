@@ -70,16 +70,27 @@ public class JobManager implements Manager {
 				Collections.sort(serverAvailability.get(type), Collections.reverseOrder());
 			}
 			
-			if (!jobQueue.isEmpty() && remainingRequiredServers.isEmpty()){  //If there is a job in the queue and that there are no remaining servers required for a job, then check if the job can be processed
-				JobRequest frontJob = jobQueue.peek();
-				remainingRequiredServers.clear();  //Making sure the remainingRequiredServers list is empty before adding in required servers for a new job while checking for sufficient servers
-				boolean sufficientServers = checkSufficientServers(frontJob);
+			if (!jobQueue.isEmpty()){  //If there is a job in the queue
+				if (remainingRequiredServers.isEmpty()){  //and if there are no remaining servers required for the job (i.e. no job is currently being processed)
+					JobRequest frontJob = jobQueue.peek();
+					remainingRequiredServers.clear();  //Making sure the remainingRequiredServers list is empty before adding in required servers for a new job while checking for sufficient servers
+					boolean sufficientServers = checkSufficientServers(frontJob);
 
-				if (sufficientServers){
-					signalAllServers(); //One signal will be lost in this signalAllServers call, but it will not affect the functionality
+					if (sufficientServers){
+						signalAllServers(); //One signal will be lost in this signalAllServers call, but it will not affect the functionality
+					}
+					else{
+						remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
+					}
 				}
 				else{
-					remainingRequiredServers.clear();  //Always keep the remainingRequiredServers list empty if a job cannot be processed
+					try{
+						serverCond.await(); //If there are remaining servers required for a job (i.e. a job is currently being processed), the server thread will wait to be assigned to the job
+					}
+					catch (InterruptedException e){
+						e.printStackTrace();
+						Thread.currentThread().interrupt();
+					}
 				}
 			}
 
