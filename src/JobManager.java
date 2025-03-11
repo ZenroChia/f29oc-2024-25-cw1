@@ -161,11 +161,14 @@ public class JobManager implements Manager {
 					if (tuple.getSecond().isEmpty()){
 						iterator.remove();
 					}
-					return true;
+					return true;  
+				}
+				else{
+					return false;  //If the current server thread type is required but its ID is not in the list of required servers for the job, then it is not eligible to be assigned to the job
 				}
 			}
 		}
-		return false;
+		return false;  //If the server thread type is not required for the job, then it is not eligible to be assigned to the job
 	}
 
 	private boolean checkSufficientServers(JobRequest job){
