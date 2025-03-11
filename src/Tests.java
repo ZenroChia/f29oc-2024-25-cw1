@@ -1,5 +1,3 @@
-
-
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //
 //        EXAMPLE TESTS
@@ -63,13 +61,12 @@ public class Tests {
 		JobRequest job01 = new JobRequest("job01");
 		job01.put("ComputeServer", 2);
 		job01.put("StorageServer", 1);	
-		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");		
-		manager.specifyJob(job01);		
-
-		//Sleep main to allow ServerThreads to complete:
+		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");	
 		events.add(threadName + ": Sleeping main to allow Servers time to be released");
-		events.add(threadName + ": Expect 2 ComputeServer and 1 StorageServer to be released:");
+		events.add(threadName + ": Expect 2 ComputeServer and 1 StorageServer to be released:");	
+		manager.specifyJob(job01);		
 		
+		//Sleep main to allow ServerThreads to complete:
 		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
 
 		//Now print out the event log:
@@ -134,6 +131,41 @@ public class Tests {
 		manager.specifyJob(job02);	
 		//Sleep main to allow job2 server threads to complete:
 		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} //sleep 3
+
+		System.out.println("Event log:");
+		for (String event : events) System.out.println(event);		
+	}
+
+	public void testUR1() {
+		// This test 
+		//   1. starts five ServerThreads of type = "ComputeServer"
+		//           Each of these threads calls: manager.serverLogin("ComputeServer", 0);
+		//   2. main thread sleeps to allow ServerThreads to start and run
+		//   3. One job is specified ("job01") that requires two ComputeServers
+		//           jobName=job01, job={ComputeServer=2}
+		//   4. Your JobManager should now release two ComputeServers to run
+		//   5. The remaining three ComputeServers should remain blocked
+		//
+		events = new ConcurrentLinkedQueue<String>();
+		JobManager manager = new JobManager();	
+		
+		// Start 5 ComputeServer threads: 
+		events.add(threadName + ": starting 5 ComputeServers:" );
+		for (int i=0; i < 5; i++) (new ServerThread(manager, "ComputeServer", 0)).start();
+
+		// Sleep main to allow ServerThreads to execute:
+		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
+
+		// Create and specify job request for 2 ComputeServer threads:		
+		JobRequest job01 = new JobRequest("job01");
+		job01.put("ComputeServer", 2);	
+		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");		
+		events.add(threadName + ": Sleeping main to allow Servers time to be released");
+		events.add(threadName + ": Expect 2 ComputeServer to be released and 3 to remain blocked:");
+		manager.specifyJob(job01);		
+		
+		// Sleep main to allow Server threads to complete:
+		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
 
 		System.out.println("Event log:");
 		for (String event : events) System.out.println(event);		
