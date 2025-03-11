@@ -172,12 +172,13 @@ public class Tests {
 		for (String event : events) System.out.println(event);		
 	}
 
-	public void testUR3() {
+	public void testUR3N6() {
 		// This test 
 		//   1. creates multiple job requests and submits them before any server logins
 		//   2. starts ServerThreads of different types after job submissions
 		//   3. checks if jobs are executed in FIFO order even though servers login after job submissions
-		//
+		//   4. This test also checks if the servers are released with highest IDs first per job. 
+		//   5. In this scenario, once a job has enough resources to run, only servers with the highest IDs at the time when the program decides that the job is runnable should be released. Even if new servers (that supports the current job) with higher IDs log in while the job is still running, the job will not use these servers. 
 		events = new ConcurrentLinkedQueue<String>();
 		JobManager manager = new JobManager();	
 		
@@ -199,8 +200,8 @@ public class Tests {
 		// Start server threads:
 		events.add(threadName + ": starting 3 ComputeServers, 1 StorageServer, and 2 NetworkServers:" );
 		events.add(threadName + ": Sleeping main to allow Servers time to execute and to be released");
-		events.add(threadName + ": Expect job01 to be processed first (2 ComputeServer + 1 StorageServer)");
-		events.add(threadName + ": Then expect job02 to be processed (1 ComputeServer + 2 NetworkServer)");
+		events.add(threadName + ": Expect job01 to be processed first (2 ComputeServer + 1 StorageServer), using ComputeServers and StorageServer with the Highest IDs at the time when job01 has enough resources to run:");
+		events.add(threadName + ": Then expect job02 to be processed (1 ComputeServer + 2 NetworkServer), using ComputeServer and NetworkServers with the Highest IDs at the time when job02 has enough resources to run:");
 		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", i)).start();
 		(new ServerThread(manager, "StorageServer", 0)).start();
 		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", i)).start();
@@ -358,7 +359,10 @@ public class Tests {
 
 	public void testChainReaction(){
 		// This test
-
+		//   1. submits multiple jobs with different requirements
+		//   2. starts servers in a specific order
+		//   3. checks that jobs are executed in FIFO order continuously (the servers are added in a way that all the jobs will have enough resources to run automatically in order of submission)
+		//
 		events = new ConcurrentLinkedQueue<String>();
 		JobManager manager = new JobManager();	
 
