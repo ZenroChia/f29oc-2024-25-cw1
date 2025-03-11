@@ -295,7 +295,7 @@ public class Tests {
 		for (String event : events) System.out.println(event);		
 	}
 
-	public void testUR5() {
+	public void testUR5N6() {
 		// This test 
 		//   1. checks that servers return the correct jobName when released
 		//   2. multiple jobs with different requirements are submitted
@@ -304,11 +304,19 @@ public class Tests {
 		events = new ConcurrentLinkedQueue<String>();
 		JobManager manager = new JobManager();	
 		
-		// Start all server threads:
-		events.add(threadName + ": starting 3 ComputeServers, 1 StorageServers, and 2 NetworkServers:" );
-		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", i)).start();
-		(new ServerThread(manager, "StorageServer", 0)).start();
-		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", i)).start();
+		// Start all server threads with different Types and IDs:
+		events.add(threadName + ": starting 3 ComputeServers, 1 StorageServers, and 4 NetworkServers:" );
+		// ComputeServers:
+		(new ServerThread(manager, "ComputeServer", 7)).start();
+		(new ServerThread(manager, "ComputeServer", 5)).start();
+		(new ServerThread(manager, "ComputeServer", 3)).start();
+		// StorageServer:
+		(new ServerThread(manager, "StorageServer", 1)).start();
+		// NetworkServers:
+		(new ServerThread(manager, "NetworkServer", 8)).start();
+		(new ServerThread(manager, "NetworkServer", 2)).start();
+		(new ServerThread(manager, "NetworkServer", 5)).start();
+		(new ServerThread(manager, "NetworkServer", 11)).start();
 		
 		// Sleep to allow server threads to start:
 		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();} 
@@ -320,8 +328,9 @@ public class Tests {
 		JobRequest job01 = new JobRequest("JobA");
 		job01.put("ComputeServer", 2);
 		job01.put("StorageServer", 1);
+		job01.put("NetworkServer", 1);
 		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");		
-		events.add(threadName +": expect two ComputeServers 'jobA' [ID=1&2] and 1 StorageServer 'jobA' [ID=0] to be released:");	
+		events.add(threadName +": expect 2 ComputeServers 'JobA' [ID=7&5], 1 StorageServer 'JobA' [ID=1] and 1 NetworkServer 'JobA' [ID=11] to be released:");	
 		manager.specifyJob(job01);
 
 		//Sleep main to allow job1 server threads to complete job01:
@@ -333,7 +342,7 @@ public class Tests {
 		job02.put("ComputeServer", 1);
 		job02.put("NetworkServer", 2);
 		events.add(threadName +": calling specifyJob(" + job02.toString() + ")");		
-		events.add(threadName +": expect one ComputeServer 'jobB' [ID=0] and 2 NetworkServers 'jobB' [ID=0&1] to be released:");
+		events.add(threadName +": expect 1 ComputeServer 'JobB' [ID=3] and 2 NetworkServers 'JobB' [ID=5&8] to be released:");
 		manager.specifyJob(job02);
 		
 		//Sleep main to allow job1 server threads to complete job01:
