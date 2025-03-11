@@ -21,5 +21,8 @@ public class Main {
 		
 		System.out.println("\n\nUR6 EXAMPLE TEST - Servers must be used in Reverse ID Order:");
 		tests.exampleUR6test();
+
+		System.out.println("\n\nChain Reaction Test - Jobs should run in order of submission automatically provided there is enough resources:");
+		tests.testChainReaction();
 	}
 }

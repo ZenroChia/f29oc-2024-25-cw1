@@ -298,8 +298,10 @@ public class Tests {
 	public void testUR5N6() {
 		// This test 
 		//   1. checks that servers return the correct jobName when released
-		//   2. multiple jobs with different requirements are submitted
-		//   3. verifies servers return the name of the job they were allocated to
+		//   2. checks that servers are released in reverse ID order
+		//   3. multiple servers of different types and IDs are started
+		//   4. multiple jobs with different requirements are submitted by stage
+		//   5. the printout should show the servers being released in reverse ID order and with the correct job names
 		//
 		events = new ConcurrentLinkedQueue<String>();
 		JobManager manager = new JobManager();	
@@ -352,6 +354,56 @@ public class Tests {
 		// Print out the event log:
 		System.out.println("Event log:");
 		for (String event : events) System.out.println(event);		
+	}
+
+	public void testChainReaction(){
+		// This test
+
+		events = new ConcurrentLinkedQueue<String>();
+		JobManager manager = new JobManager();	
+
+		// Submit job01 that requires 2 ComputeServers and 1 StorageServer, adding it into jobQueue:
+		JobRequest job01 = new JobRequest("Job01");
+		job01.put("ComputeServer", 2);
+		job01.put("StorageServer", 1);
+		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");
+		manager.specifyJob(job01);
+
+		// Submit job02 that requires 1 ComputeServer and 1 NetworkServer, adding it into jobQueue:
+		JobRequest job02 = new JobRequest("Job02");
+		job02.put("ComputeServer", 1);
+		job02.put("NetworkServer", 1);
+		events.add(threadName +": calling specifyJob(" + job02.toString() + ")");
+		manager.specifyJob(job02);
+
+		// Submit job03 that requires 1 ComputeServer, adding it into jobQueue: 
+		JobRequest job03 = new JobRequest("Job03");
+		job03.put("ComputeServer", 1);
+		events.add(threadName +": calling specifyJob(" + job03.toString() + ")");
+		manager.specifyJob(job03);
+
+		// Start the following servers first: 
+		// 4 ComputeServers and 1 NetworkServer
+		events.add(threadName + ": starting 4 ComputeServers and 1 NetworkServer:" );
+		events.add(threadName + ": Nothing should be released yet, as job01 requires 2 ComputeServers and 1 StorageServer, and even if job02 and job03 have enough resources, they should wait for job01 to complete first (FIFO order)");
+		for (int i=0; i < 4; i++) (new ServerThread(manager, "ComputeServer", i)).start();
+		(new ServerThread(manager, "NetworkServer", 0)).start();
+
+		// Sleep main to allow server threads to start and run:
+		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();}
+
+		// Start the following server next:
+		// 1 StorageServer
+		events.add(threadName + ": starting 1 StorageServer:" );
+		events.add(threadName + ": Expect 2 ComputeServers 'Job01' [ID=3&2] and 1 StorageServer 'Job01' [ID=0] to be released, \n then followed by the release of 1 ComputeServer 'Job02' [ID=1] and 1 NetworkServer 'Job02' [ID=0] \n and followed by the release of 1 ComputeServer 'Job03' [ID=0]:");
+		(new ServerThread(manager, "StorageServer", 0)).start();
+
+		// Sleep main to allow server threads to start and run:
+		try {Thread.sleep(100);} catch (InterruptedException e) {e.printStackTrace();}
+
+		// Print out the event log:
+		System.out.println("Event log:");
+		for (String event : events) System.out.println(event);	
 	}
 
 	private class ServerThread extends Thread {
