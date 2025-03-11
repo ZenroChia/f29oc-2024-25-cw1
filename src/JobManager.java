@@ -70,7 +70,7 @@ public class JobManager implements Manager {
 				Collections.sort(serverAvailability.get(type), Collections.reverseOrder());
 			}
 			
-			if (!jobQueue.isEmpty()){
+			if (!jobQueue.isEmpty() && remainingRequiredServers.isEmpty()){  //If there is a job in the queue and that there are no remaining servers required for a job, then check if the job can be processed
 				JobRequest frontJob = jobQueue.peek();
 				remainingRequiredServers.clear();  //Making sure the remainingRequiredServers list is empty before adding in required servers for a new job while checking for sufficient servers
 				boolean sufficientServers = checkSufficientServers(frontJob);

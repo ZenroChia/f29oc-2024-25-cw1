@@ -171,6 +171,47 @@ public class Tests {
 		for (String event : events) System.out.println(event);		
 	}
 
+	public void testUR3() {
+		// This test 
+		//   1. creates multiple job requests and submits them before any server logins
+		//   2. starts ServerThreads of different types after job submissions
+		//   3. checks if jobs are executed in FIFO order even though servers login after job submissions
+		//
+		events = new ConcurrentLinkedQueue<String>();
+		JobManager manager = new JobManager();	
+		
+		// Create and add jobs into jobqueue first:
+		// Creating and adding job01 into jobQueue:
+		JobRequest job01 = new JobRequest("job01");
+		job01.put("ComputeServer", 2);
+		job01.put("StorageServer", 1);
+		events.add(threadName +": calling specifyJob(" + job01.toString() + ")");		
+		manager.specifyJob(job01);
+		
+		// Creating and adding job02 into jobQueue:
+		JobRequest job02 = new JobRequest("job02");
+		job02.put("ComputeServer", 1);
+		job02.put("NetworkServer", 2);
+		events.add(threadName +": calling specifyJob(" + job02.toString() + ")");		
+		manager.specifyJob(job02);
+		
+		// Start server threads:
+		events.add(threadName + ": starting 3 ComputeServers, 1 StorageServer, and 2 NetworkServers:" );
+		events.add(threadName + ": Sleeping main to allow Servers time to execute and to be released");
+		events.add(threadName + ": Expect job01 to be processed first (2 ComputeServer + 1 StorageServer)");
+		events.add(threadName + ": Then expect job02 to be processed (1 ComputeServer + 2 NetworkServer)");
+		for (int i=0; i < 3; i++) (new ServerThread(manager, "ComputeServer", 0)).start();
+		(new ServerThread(manager, "StorageServer", 0)).start();
+		for (int i=0; i < 2; i++) (new ServerThread(manager, "NetworkServer", 0)).start();
+		
+		// Sleep main to allow ServerThreads to execute and complete jobs:
+		try {Thread.sleep(200);} catch (InterruptedException e) {e.printStackTrace();} 
+
+		// Now print out the event log:
+		System.out.println("Event log:");
+		for (String event : events) System.out.println(event);		
+	}
+
 	private class ServerThread extends Thread {
 		JobManager manager;
 		String type;
@@ -188,6 +229,4 @@ public class Tests {
 	        events.add(threadName +": server_type=" + type + ", job=" + job + ", ID=" + ID + " -- released by jobManager." );
 		};	
 	};
-	
-
 }
